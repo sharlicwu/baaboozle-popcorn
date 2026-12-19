@@ -8,15 +8,15 @@
 /* ═══════════ THEME (same layout metrics as the frog edition) ═══════════ */
 :root{
   --bg:#0b1c30; --panel:#102842; --gold:#ffd600; --cyan:#4cc9ff;
-  /* --bw / --cw are recomputed at runtime so the 5x3 board always fits the window */
+  /* --bw / --cw are recomputed at runtime so the 6x3 board always fits the window */
   --bw: min(1560px, max(320px, calc((100vh - 330px) * 2.1)));
-  --cw: calc((var(--bw) - 40px) / 5);
+  --cw: calc((var(--bw) - 40px) / 6);
   --reserve: 180px;
 }
 @media (max-width:900px){
   :root{
     --bw: min(100%, max(320px, calc((100vh - 355px) * 2.1)));
-    --cw: calc((var(--bw) - 20px) / 5);
+    --cw: calc((var(--bw) - 20px) / 6);
     --reserve: 225px;
   }
 }
@@ -56,7 +56,7 @@ select.btn{padding:6px 8px;background:#0e2a47;max-width:200px}
 option{background:#0e2a47;color:#eaf3ff}
 
 /* ═══════════ SCOREBOARD ═══════════ */
-.players{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.players{display:grid;grid-template-columns:repeat(6,1fr);gap:8px}
 .team{
   background:var(--panel);border:2px solid #1d4670;border-radius:10px;
   padding:2px 4px;text-align:center;position:relative;min-width:0;
@@ -89,7 +89,7 @@ option{background:#0e2a47;color:#eaf3ff}
 .sline{width:100%;text-align:center}   /* single flex child: wraps at word boundaries, not per fragment */
 
 /* ═══════════ BOARD 5 × 3 ═══════════ */
-.board{display:grid;grid-template-columns:repeat(5,1fr);gap:10px}
+.board{display:grid;grid-template-columns:repeat(6,1fr);gap:10px}
 @media (max-width:900px){ .board{gap:5px} }
 .card{position:relative;aspect-ratio:4/3;perspective:900px;cursor:pointer}
 .card.locked{cursor:default}
@@ -353,16 +353,20 @@ const ACTIONS = [                         /* 8 function cards */
   {kind:"swap",    emoji:icoSeesaw(), label:"Seesaw Swap"},
   {kind:"banana",  emoji:"🍌", label:"Banana Last"},
   {kind:"virus",   emoji:icoVirus(),  label:"Virus: All 0"},
-  {kind:"give",    emoji:"❤️", label:"Heart Gift"}
+  {kind:"give",    emoji:"❤️", label:"Heart Gift"},
+  {kind:"bomb",    emoji:"💣", label:"Bomb"},
+  {kind:"halfpot", emoji:"🪙", label:"Half Pot 50"},
+  {kind:"swap",    emoji:"🔄", label:"Swap Scores"}
 ];
 const TEAMS = [
   {name:"Edison", color:"#ef4444", score:0, coins:0},
   {name:"Anna",   color:"#3b82f6", score:0, coins:0},
   {name:"Henry",  color:"#22c55e", score:0, coins:0},
   {name:"Blake",  color:"#a855f7", score:0, coins:0},
-  {name:"Fred",   color:"#eab308", score:0, coins:0}
+  {name:"Fred",   color:"#eab308", score:0, coins:0},
+  {name:"Emily",  color:"#06b6d4", score:0, coins:0}
 ];
-const MEDALS = ["🥇","🥈","🥉","4th","5th"];
+const MEDALS = ["🥇","🥈","🥉","4th","5th","6th"];
 
 /* ═══════════════ STATE ═══════════════ */
 let deck = [], cur = 0, used = 0;
@@ -424,6 +428,11 @@ function sfxJackpot(){ if(!soundOn) return;                 /* 💰 pot of gold:
   [1046.50,1318.51,1567.98,2093.00].forEach((f,i)=>tone(f,.38+i*.08,.35,"square",.10));
   noise(.40,.45,.28,6000);
   tone(261.63,.40,1.0,"sawtooth",.12);
+}
+function sfxHalfPot(){ if(!soundOn) return;                /* 🪙 half pot: short coin chime */
+  [659.25,880.00,1046.50].forEach((f,i)=>tone(f,i*.06,.28,"triangle",.16));
+  noise(.18,.30,.24,5200);
+  tone(523.25,.30,.70,"sine",.12);
 }
 function sfxRocket(){ if(!soundOn) return;                  /* 🚀 whoosh up to first place */
   tone(180,0,.75,"sawtooth",.16,1400);
@@ -726,6 +735,11 @@ function doAction(c, i){
       team.score += 100; sfxJackpot();
       setStatus('💰 Pot of Gold! <b>'+team.name+'</b> gets 100 points');
       result('💰 <b>'+team.name+'</b> finds a pot of gold → <b>+100 points</b> → <b>'+team.score+'</b>'); finish();
+      break;
+    case "halfpot":
+      team.score += 50; sfxHalfPot();
+      setStatus('🪙 Half a pot of gold! <b>'+team.name+'</b> gets 50 points');
+      result('🪙 <b>'+team.name+'</b> finds half a pot of gold → <b>+50 points</b> → <b>'+team.score+'</b>'); finish();
       break;
     case "rocket": {
       /* 🚀 same as first place: leader's score + 10, guaranteed 1st */
